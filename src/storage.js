@@ -1,8 +1,8 @@
 import {MODES,LEVELS,CATEGORIES,validRound} from "./engine.js";
-import {DEFAULT_AUDIO_RATE,validAudioRate} from "./audio.js";
+import {DEFAULT_AUDIO_RATE,DEFAULT_PITCH,validAudioRate,validPitch,validVoiceKey} from "./audio.js";
 export const KEY="little-learning-adventures:v1";
 export function defaults(){
-  return {settings:{level:"starter",category:"mixed",audio:true,rate:DEFAULT_AUDIO_RATE,drag:true},lastMode:null,rounds:{},history:[]};
+  return {settings:{level:"starter",category:"mixed",audio:true,rate:DEFAULT_AUDIO_RATE,pitch:DEFAULT_PITCH,voiceKey:null,drag:true},lastMode:null,rounds:{},history:[]};
 }
 export function restore(storage){
   const d=defaults();
@@ -13,6 +13,8 @@ export function restore(storage){
     if(CATEGORIES.includes(s?.category))d.settings.category=s.category;
     for(const key of ["audio","drag"])if(typeof s?.[key]==="boolean")d.settings[key]=s[key];
     if(validAudioRate(s?.rate))d.settings.rate=s.rate;
+    if(validPitch(s?.pitch))d.settings.pitch=s.pitch;
+    if(validVoiceKey(s?.voiceKey))d.settings.voiceKey=s.voiceKey;
     for(const {id} of MODES)if(validRound(r.rounds?.[id],id,d.settings.level,d.settings.category))d.rounds[id]=r.rounds[id];
     if(MODES.some(m=>m.id===r.lastMode)&&d.rounds[r.lastMode])d.lastMode=r.lastMode;
     if(Array.isArray(r.history)){

@@ -27,7 +27,7 @@ There are no timers, lives, typing requirements or penalties. Each completed act
 | Growing Explorer | 5 | 3 | 1–5, then find the numeral | AB, AAB |
 | Big Explorer | 6 | 4 | 1–10, then find the numeral | AB, AAB, ABB, ABC |
 
-The levels are informal practice choices, not developmental assessments. Parent settings also offer a specific matching category (mixed, shapes, numbers, letters or colors), optional dragging, local speech on/off, and four speech speeds from 0.50× to 1.00× (default 0.65×). Each mode remembers its own unfinished round. Completed-round counts remain on the device when levels change.
+The levels are informal practice choices, not developmental assessments. Parent settings also offer a specific matching category (mixed, shapes, numbers, letters or colors), optional dragging, local speech on/off, and four speech speeds from 0.50× to 1.00× (default 0.65×). Choose an available local voice, adjust its pitch (0.80×–1.30×), and preview it at the selected speed. Each mode remembers its own unfinished round. Completed-round counts remain on the device when levels change.
 
 ## Install on your iPhone
 
@@ -41,6 +41,17 @@ The levels are informal practice choices, not developmental assessments. Parent 
 
 [Full installation, updating and troubleshooting guide](docs/INSTALL.md).
 
+## Try a more natural voice (v0.1.1)
+
+1. Open **Parent settings → Touch and listening**.
+2. Select a local English voice (or leave **Automatic** selected, which prefers voices labeled Enhanced or Premium when offered).
+3. Try **Gentle (0.83×)** or **Normal (1.00×)** speed and pitch **1.00×**, then tap **Try audio** to hear an example.
+4. On iPhone, you can try downloading an enhanced English voice in Accessibility → Read & Speak (or Spoken Content) → Voices. Reopen the app and tap **Refresh voice list**.
+
+The web app cannot force Siri's assistant voice or guarantee which downloaded voices Safari exposes. Only voices the browser identifies as local are listed. Your choice, speed and pitch are saved locally; if the selected voice becomes unavailable, the app uses another local English voice until it returns, or shows the written instructions if none are available.
+
+[More voice troubleshooting](docs/INSTALL.md#voice-setup-and-troubleshooting)
+
 ## Updating
 
 In Parent settings → App information, see the current version and build information. Tap **Check for updates** online; when a new version is downloaded, tap **Update now**. A ready-update notice is also shown at the end of a round or on the home screen. Updates do not automatically reload an active activity; they preserve compatible local progress. Finish current work and tap to apply when ready.
@@ -49,7 +60,7 @@ In Parent settings → App information, see the current version and build inform
 
 - No user accounts, ads, analytics, microphones, backend API or third-party runtime dependencies. No child's name or personal details are requested or embedded.
 - Settings, independently resumable rounds and up to 100 completed-round records are stored in device-local browser storage. They don't sync between devices; clearing site data may erase them. Hosting-provider network logs may still exist.
-- Audio relies on a device-reported **local English** speech synthesis voice; no remote voice fallback or recording. Voice availability, quality and playback speed depend on the device/browser. The written prompt and parent participation remain available without speech.
+- Audio relies on a device-reported **local English** speech synthesis voice; no remote voice fallback or recording. Voice availability, quality, pitch and playback speed depend on the device/browser. The written prompt and parent participation remain available without speech.
 - A successful initial online load and completed service-worker cache installation are required for offline play. The real iPhone Home Screen installation, voice playback, touchscreen drag behavior and update lifecycle still require a device check.
 
 ## Run locally

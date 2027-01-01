@@ -1,6 +1,6 @@
 import {MODES,LEVELS,CATEGORIES,ITEMS,levelInfo,makeRound,activity,prompt,interact,advance} from "./engine.js";
 import {restore,persist,record} from "./storage.js";
-import {AUDIO_SPEEDS,validAudioRate,speakLocal,stopAudio} from "./audio.js";
+import {AUDIO_SPEEDS,validAudioRate,validPitch,PITCH_MIN,PITCH_MAX,PITCH_STEP,voiceKey,localVoices,chooseLocalVoice,speakLocal,stopAudio} from "./audio.js";
 import {visual} from "./visuals.js";
 import {initDrag} from "./drag.js";
 import {createUpdates,updatePanel} from "./updates.js";
@@ -9,7 +9,7 @@ import {RELEASE} from "./release.js";
 const root=document.getElementById("app");
 let storage;try{storage=window.localStorage}catch{storage=null}
 const data=restore(storage);
-let screen="home",mode=data.lastMode,feedback="",audioStatus="",storageOK=true,drag=null;
+let screen="home",mode=data.lastMode,feedback="",audioStatus="",storageOK=true,drag=null,renderedVoiceOptions="";
 const current=()=>data.rounds[mode];
 const save=()=>{storageOK=persist(storage,data);return storageOK};
 const escape=v=>String(v).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
@@ -24,7 +24,7 @@ const updates=createUpdates({
 function appUpdates(notice=false){return `<div class="app-updates" data-app-updates="${notice?"notice":"settings"}">${updatePanel(updates.state(),RELEASE,notice)}</div>`;}
 function speak(text){
   if(!data.settings.audio)audioStatus="Audio is off. A grown-up can read the words aloud.";
-  else audioStatus=speakLocal(text,data.settings.rate)?"":"No local English voice is available yet. A grown-up can read the words aloud.";
+  else audioStatus=speakLocal(text,data.settings)?"":"No local English voice is available yet. A grown-up can read the words aloud.";
   const msg=root.querySelector(".audio-status");if(msg)msg.textContent=audioStatus;
 }
 function header(){
@@ -85,13 +85,37 @@ function completion(r){
   return `<section class="game-card celebration"><span class="celebrate-art" aria-hidden="true">🎉</span><h1>Amazing, explorer!</h1><p>Look at all your stars!</p><div class="celebrate-stars" aria-label="${count} stars">${"★ ".repeat(count)}</div><p>You finished ${count} little adventures!</p>
   <button class="primary" data-action="again">Play again</button><button class="secondary" data-action="home">Pick another game</button>${appUpdates(true)}</section>`;
 }
+function voiceOptions(){
+  const voices=localVoices(),preferred=data.settings.voiceKey,active=chooseLocalVoice(voices,preferred);
+  const missing=preferred&&!voices.some(v=>voiceKey(v)===preferred);
+  return `<label class="setting-row voice-row" for="voice"><span><strong>Voice</strong><small>Choose from local English voices on this device.</small></span>
+    <select id="voice"><option value="" ${preferred===null?"selected":""}>Automatic (local English)</option>
+    ${missing?`<option value="${escape(preferred)}" selected>Saved voice (not available)</option>`:""}
+    ${voices.map(v=>`<option value="${escape(voiceKey(v))}" ${preferred===voiceKey(v)?"selected":""}>${escape(v.name||"English voice")} — ${escape(v.lang)}</option>`).join("")}</select></label>
+    <p class="voice-status" role="status">${active?`${voices.length} local English voice${voices.length===1?"":"s"} available. Using ${escape(active.name||"English voice")} (${escape(active.lang)}).${missing?" Your saved voice is unavailable; using a local fallback.":""}`:"No local English voices are currently available. Read prompts aloud or try refreshing the list."}</p>`;
+}
+function refreshVoicePicker(){
+  if(screen!=="settings")return;
+  const panel=root.querySelector("[data-voice-picker]");
+  // Avoid disrupting an open native picker when the browser reports the same list.
+  if(panel){const next=voiceOptions();if(renderedVoiceOptions!==next){
+    const focused=document.activeElement?.id==="voice";
+    panel.innerHTML=next;renderedVoiceOptions=next;
+    if(focused)root.querySelector("#voice")?.focus();
+  }}
+}
 function settings(){
+  renderedVoiceOptions=voiceOptions();
   return `<section class="game-card settings"><h1>Parent settings</h1><p>Choose a comfortable level and play together.</p><h2>Learning level</h2>
     <div class="level-list">${LEVELS.map((l,i)=>`<button class="level-option ${data.settings.level===l.id?"chosen":""}" data-level="${l.id}" aria-pressed="${data.settings.level===l.id}"><span class="level-icon">${["🌱","🌿","🌳"][i]}</span><span><strong>${l.name}</strong><small>${l.description} · ${l.rounds} activities</small></span></button>`).join("")}</div>
     <h2>Match It puzzles</h2><label class="setting-row" for="category"><span><strong>Practice category</strong><small>Choose a type of puzzle or mix them.</small></span><select id="category">${CATEGORIES.map(c=>`<option value="${c}" ${data.settings.category===c?"selected":""}>${c[0].toUpperCase()+c.slice(1)}</option>`).join("")}</select></label>
     <h2>Touch and listening</h2><label class="setting-row"><span><strong>Allow dragging pieces</strong><small>Tap-to-match always works.</small></span><input id="drag" type="checkbox" ${data.settings.drag?"checked":""}></label>
     <label class="setting-row"><span><strong>Spoken instructions</strong><small>Uses an available local English voice only.</small></span><input id="audio" type="checkbox" ${data.settings.audio?"checked":""}></label>
+    <div data-voice-picker>${renderedVoiceOptions}</div>
+    <button class="secondary voice-refresh" data-action="refresh-voices">Refresh voice list</button>
+    <p class="voice-help">On iPhone, download another English voice in Settings → Accessibility → Read &amp; Speak (or Spoken Content) → Voices. Reopen this app and refresh the list. Siri or downloaded voices may not be exposed to web apps.</p>
     <label class="setting-row" for="rate"><span><strong>Audio speed</strong><small>Words, directions and counting.</small></span><select id="rate">${AUDIO_SPEEDS.map(s=>`<option value="${s.rate}" ${data.settings.rate===s.rate?"selected":""}>${s.label} — ${s.rate.toFixed(2)}×</option>`).join("")}</select></label>
+    <label class="setting-row pitch-row" for="pitch"><span><strong>Voice pitch</strong><small>Lower or higher tone (1.00× is original).</small></span><output id="pitch-value" for="pitch">${data.settings.pitch.toFixed(2)}×</output><input id="pitch" type="range" min="${PITCH_MIN}" max="${PITCH_MAX}" step="${PITCH_STEP}" value="${data.settings.pitch}"></label>
     <button class="secondary" data-action="preview-audio" ${data.settings.audio?"":"disabled"}>🔊 Try audio</button><p class="audio-status" role="status">${escape(audioStatus)}</p>
     <h2>Progress on this device</h2><div class="history">${MODES.map(m=>`<div><strong>${data.history.filter(h=>h.mode===m.id).length}</strong><small>${m.name} rounds</small></div>`).join("")}</div>
     ${appUpdates()}<details><summary>Install on iPhone</summary><p>Open in Safari, tap Share, choose Add to Home Screen, and open the icon once while online. The app can then work offline. Local voice availability varies.</p></details>
@@ -151,10 +175,11 @@ root.addEventListener("click",e=>{
   switch(d.action){
     case "home":stopAudio();screen="home";feedback="";audioStatus="";render();break;
     case "settings":stopAudio();screen="settings";audioStatus="";render();break;
-    case "return":screen=current()?"game":"home";audioStatus="";render();break;
+    case "return":stopAudio();screen=current()?"game":"home";audioStatus="";render();break;
     case "again":playMode(mode,true);break;
     case "hear":if(current()&&!current().complete)speak(prompt(activity(current()),current()));break;
-    case "preview-audio":speak("Let's play! One, two, three.");break;
+    case "refresh-voices":refreshVoicePicker();break;
+    case "preview-audio":speak("Hi, little explorer! Can you find the blue circle? Wonderful work! One, two, three.");break;
     case "next":if(current()?.solved&&!current().complete){stopAudio();data.rounds[mode]=advance(current());feedback="";audioStatus="";data.history=record(data.history,current());save();render();speak(current().complete?"Amazing! You earned all your stars!":prompt(activity(current()),current()));}break;
     case "update-check":if(screen==="settings")void updates.check();break;
     case "update-apply":updates.apply();break;
@@ -164,12 +189,21 @@ root.addEventListener("change",e=>{
   const {id,value,checked}=e.target;
   if(screen!=="settings")return;
   if(id==="audio"||id==="drag"){data.settings[id]=Boolean(checked);if(id==="audio"&&!checked)stopAudio();audioStatus="";}
-  else if(id==="rate"&&validAudioRate(Number(value))){data.settings.rate=Number(value);stopAudio();}
+  else if(id==="rate"&&validAudioRate(Number(value))){data.settings.rate=Number(value);stopAudio();audioStatus="";}
+  else if(id==="voice"&&(value===""||localVoices().some(v=>voiceKey(v)===value))){data.settings.voiceKey=value||null;stopAudio();audioStatus="";}
+  else if(id==="pitch"&&validPitch(Number(value))){data.settings.pitch=Number(value);stopAudio();audioStatus="";}
   else if(id==="category"&&CATEGORIES.includes(value)&&value!==data.settings.category){
     if(data.rounds.match&&!data.rounds.match.complete&&!confirm("Start a fresh matching round with this puzzle category?")){render();return;}
     data.settings.category=value;delete data.rounds.match;if(data.lastMode==="match")data.lastMode=null;if(mode==="match")mode=null;
   }else return;
   save();render();root.querySelector("#"+id)?.focus();
 });
+root.addEventListener("input",e=>{
+  if(screen==="settings"&&e.target.id==="pitch"&&validPitch(Number(e.target.value))){
+    const output=root.querySelector("#pitch-value");if(output)output.textContent=Number(e.target.value).toFixed(2)+"×";
+  }
+});
+globalThis.speechSynthesis?.addEventListener?.("voiceschanged",refreshVoicePicker);
+document.addEventListener?.("visibilitychange",()=>{if(document.visibilityState==="visible")refreshVoicePicker();});
 render();
 if(sw){void updates.check({automatic:true});document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")void updates.check({automatic:true});});}
