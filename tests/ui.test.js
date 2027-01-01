@@ -37,7 +37,7 @@ test("real application handlers: home, all four rounds, settings, local audio an
       assert.match(root.innerHTML,/Amazing, explorer/);assert.ok(current().complete);
     }
     assert.equal(state().history.length,4);assert.ok(speech.length>10);assert.equal(speech.at(-1).rate,.65);
-    action("settings");assert.match(root.innerHTML,/App information/);assert.match(root.innerHTML,/Version 0.1.1/);
+    action("settings");assert.match(root.innerHTML,/App information/);assert.match(root.innerHTML,/Version 0.1.2/);
     assert.match(root.innerHTML,/Automatic \(local English\)/);assert.doesNotMatch(root.innerHTML,/Remote only/);
     voices.push(friendly);voiceEvent();assert.match(panel.innerHTML,/Daniel &lt;Enhanced&gt;/);
     assert.doesNotMatch(panel.innerHTML,/Remote only/);
