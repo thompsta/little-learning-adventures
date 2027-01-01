@@ -1,0 +1,20 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {initDrag} from "../src/drag.js";
+test("tap remains a tap; drag accepts full target card and supports opt-out, misses and cancel",()=>{
+  let enabled=true,ghosts=0,drop=[],miss=[],listeners={},target;
+  const ghost={classList:{add(){}},style:{},removeAttribute(){},setAttribute(){},remove(){ghosts--}};
+  const node={dataset:{piece:"s:circle"},disabled:false,classList:{add(){},remove(){}},setPointerCapture(){},releasePointerCapture(){},cloneNode:()=>ghost,getBoundingClientRect:()=>({width:90,height:90})};
+  const root={addEventListener:(k,v)=>listeners[k]=v,contains:()=>true};
+  const doc={body:{appendChild(){ghosts++}},elementFromPoint:()=>target};
+  const ctrl=initDrag(root,{enabled:()=>enabled,onDrop:(p,t)=>drop.push([p,t]),onMiss:p=>miss.push(p),doc});
+  const e=(x,y)=>({target:{closest:()=>node},button:0,pointerId:1,clientX:x,clientY:y,cancelable:true,preventDefault(){}});
+  listeners.pointerdown(e(10,10));listeners.pointerup(e(11,10));assert.equal(drop.length,0);assert.equal(ctrl.ignoreClick({detail:1}),false);
+  target={closest:()=>({dataset:{target:"s:circle"},disabled:false})};
+  listeners.pointerdown(e(10,10));listeners.pointermove(e(16,15));assert.equal(ghosts,0);
+  listeners.pointermove(e(40,30));assert.equal(ghosts,1);
+  listeners.pointerup(e(90,90));assert.deepEqual(drop,[["s:circle","s:circle"]]);assert.equal(ghosts,0);assert.equal(ctrl.ignoreClick({detail:1}),true);assert.equal(ctrl.ignoreClick({detail:0}),false);
+  listeners.pointerdown(e(10,10));assert.equal(ctrl.ignoreClick({detail:1}),false);listeners.pointermove(e(40,30));listeners.pointercancel(e(50,50));assert.equal(ghosts,0);
+  enabled=false;listeners.pointerdown(e(10,10));listeners.pointermove(e(40,30));listeners.pointerup(e(90,90));assert.equal(drop.length,1);
+  enabled=true;target=null;listeners.pointerdown(e(10,10));listeners.pointermove(e(40,30));listeners.pointerup(e(90,90));assert.deepEqual(miss,["s:circle"]);
+});
