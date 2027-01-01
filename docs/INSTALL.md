@@ -22,6 +22,14 @@ After a successful online launch, close the app, turn on Airplane Mode with Wi-F
 
 When online, use **Parent settings → App information → Check for updates**. Wait for a new version to finish downloading, and tap **Update now** from settings, home or a completed round. Saved progress remains on this device. If an update check fails, keep playing the cached version and retry online. If the new version doesn't appear, close all instances/tabs and reopen while online. Avoid clearing site data simply to update.
 
+## Voice setup and troubleshooting
+
+In Parent settings, turn on **Spoken instructions**. Choose a voice from the local English list, adjust **Audio speed** and **Voice pitch**, and tap **Try audio**. Start at pitch 1.00× with Gentle (0.83×) or Normal (1.00×) for a more conversational sound. Preview each combination before playing.
+
+On iPhone, open Settings → Accessibility → Read & Speak (or Spoken Content) → Voices → English and try downloading an Enhanced or Premium voice if offered. Return to the app (close/reopen if needed) and tap **Refresh voice list**. Settings names and voice options depend on the iOS version. Only voices that Safari reports as local English speech synthesis voices appear; selecting a Siri voice in iOS does not force it to appear in the app.
+
+Automatic prefers explicitly labeled Enhanced or Premium voices when available. If a saved voice is unavailable, another local English voice is used and the saved preference is retained. If no compatible voice is available, audio remains unavailable rather than sending text to an online speech service. Test the voice with Airplane Mode and Wi-Fi off; actual playback, pitch and speed depend on the device.
+
 ## Troubleshooting
 
 - **No Add to Home Screen option:** open the app in Safari, not an embedded browser.
