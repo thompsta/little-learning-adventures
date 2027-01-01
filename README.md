@@ -52,6 +52,18 @@ The web app cannot force Siri's assistant voice or guarantee which downloaded vo
 
 [More voice troubleshooting](docs/INSTALL.md#voice-setup-and-troubleshooting)
 
+## Restart or reset on this device (v0.1.2)
+
+Open the gear icon → **Parent settings → Reset progress**.
+
+| Option | What changes | What stays |
+| --- | --- | --- |
+| Restart current game | Fresh round for the last played game | Other rounds, completed-round history and all preferences |
+| Reset learning progress | All four saved rounds and completed-round history are cleared | Learning level, puzzle category, touch and audio preferences |
+| Reset to defaults | All saved rounds, completion history and preferences are reset | Installed app and offline cache |
+
+Each reset asks for confirmation. Restart is disabled until a game has been played; after restarting, tap **Back to play**. After a full progress or defaults reset, **Back to play** opens the home screen. The app only replaces its own local storage record, so no Safari history, other website data or installed apps need to be cleared. Resets cannot be undone.
+
 ## Updating
 
 In Parent settings → App information, see the current version and build information. Tap **Check for updates** online; when a new version is downloaded, tap **Update now**. A ready-update notice is also shown at the end of a round or on the home screen. Updates do not automatically reload an active activity; they preserve compatible local progress. Finish current work and tap to apply when ready.

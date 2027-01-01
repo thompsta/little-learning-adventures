@@ -1,5 +1,5 @@
 import {MODES,LEVELS,CATEGORIES,ITEMS,levelInfo,makeRound,activity,prompt,interact,advance} from "./engine.js";
-import {restore,persist,record} from "./storage.js";
+import {restore,persist,record,resetState} from "./storage.js";
 import {AUDIO_SPEEDS,validAudioRate,validPitch,PITCH_MIN,PITCH_MAX,PITCH_STEP,voiceKey,localVoices,chooseLocalVoice,speakLocal,stopAudio} from "./audio.js";
 import {visual} from "./visuals.js";
 import {initDrag} from "./drag.js";
@@ -9,7 +9,7 @@ import {RELEASE} from "./release.js";
 const root=document.getElementById("app");
 let storage;try{storage=window.localStorage}catch{storage=null}
 const data=restore(storage);
-let screen="home",mode=data.lastMode,feedback="",audioStatus="",storageOK=true,drag=null,renderedVoiceOptions="";
+let screen="home",mode=data.lastMode,feedback="",audioStatus="",storageOK=true,drag=null,renderedVoiceOptions="",resetStatus="";
 const current=()=>data.rounds[mode];
 const save=()=>{storageOK=persist(storage,data);return storageOK};
 const escape=v=>String(v).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
@@ -104,6 +104,36 @@ function refreshVoicePicker(){
     if(focused)root.querySelector("#voice")?.focus();
   }}
 }
+function resetPanel(){
+  const name=current()?modeInfo(mode)?.name:null;
+  return `<section class="reset-panel" aria-labelledby="reset-heading"><h2 id="reset-heading">Reset progress</h2>
+    <p>Reset only this app on this device. No browser history or other apps are affected.</p>
+    <button class="secondary" data-action="reset-round" ${name?"":"disabled"}>Restart current game</button>
+    <p class="reset-note">${name?escape(name)+" starts a fresh round; other rounds, history and preferences stay saved.":"Play a game first to restart its round."}</p>
+    <button class="secondary reset-destructive" data-action="reset-progress">Reset learning progress</button>
+    <p class="reset-note">Clear every saved round and completion history. Keep your current preferences.</p>
+    <button class="secondary reset-destructive" data-action="reset-defaults">Reset to defaults</button>
+    <p class="reset-note">Clear all progress and restore original learning, touch and audio settings.</p>
+    <p id="reset-status" class="reset-status" role="status" aria-live="polite">${escape(resetStatus)}</p></section>`;
+}
+function performReset(kind){
+  if(screen!=="settings")return;
+  const name=current()?modeInfo(mode)?.name:null;
+  if(kind==="round"&&!name)return;
+  const promptText=kind==="round"?`Restart ${name} with a fresh round? Your other games, completion history and settings will stay saved.`:
+    kind==="progress"?"Clear ALL saved rounds and completed-round history on this device? Your settings will stay saved. This cannot be undone.":
+    "Clear ALL learning progress and restore the original settings on this device? This cannot be undone.";
+  if(!confirm(promptText))return;
+  const next=resetState(data,kind);if(!next)return;
+  // Persist exactly one app-specific record. Failure must not pretend to erase progress.
+  if(!persist(storage,next)){
+    storageOK=false;resetStatus="Reset could not be saved. Your current progress and settings have not been changed. Try again.";render();return;
+  }
+  stopAudio();Object.assign(data,next);storageOK=true;mode=data.lastMode;feedback="";audioStatus="";
+  resetStatus=kind==="round"?`${name} is ready for a fresh round. Tap Back to play.`:
+    kind==="progress"?"Learning progress cleared. Your preferences are unchanged.":"Progress and preferences reset to their original defaults.";
+  render();
+}
 function settings(){
   renderedVoiceOptions=voiceOptions();
   return `<section class="game-card settings"><h1>Parent settings</h1><p>Choose a comfortable level and play together.</p><h2>Learning level</h2>
@@ -118,7 +148,7 @@ function settings(){
     <label class="setting-row pitch-row" for="pitch"><span><strong>Voice pitch</strong><small>Lower or higher tone (1.00× is original).</small></span><output id="pitch-value" for="pitch">${data.settings.pitch.toFixed(2)}×</output><input id="pitch" type="range" min="${PITCH_MIN}" max="${PITCH_MAX}" step="${PITCH_STEP}" value="${data.settings.pitch}"></label>
     <button class="secondary" data-action="preview-audio" ${data.settings.audio?"":"disabled"}>🔊 Try audio</button><p class="audio-status" role="status">${escape(audioStatus)}</p>
     <h2>Progress on this device</h2><div class="history">${MODES.map(m=>`<div><strong>${data.history.filter(h=>h.mode===m.id).length}</strong><small>${m.name} rounds</small></div>`).join("")}</div>
-    ${appUpdates()}<details><summary>Install on iPhone</summary><p>Open in Safari, tap Share, choose Add to Home Screen, and open the icon once while online. The app can then work offline. Local voice availability varies.</p></details>
+    ${resetPanel()}${appUpdates()}<details><summary>Install on iPhone</summary><p>Open in Safari, tap Share, choose Add to Home Screen, and open the icon once while online. The app can then work offline. Local voice availability varies.</p></details>
     <button class="primary" data-action="return">Back to play</button></section>`;
 }
 function render(){
@@ -174,10 +204,13 @@ root.addEventListener("click",e=>{
   if(d.choice){applyInteraction("choice",mode==="count"?Number(d.choice):d.choice);return;}
   switch(d.action){
     case "home":stopAudio();screen="home";feedback="";audioStatus="";render();break;
-    case "settings":stopAudio();screen="settings";audioStatus="";render();break;
+    case "settings":stopAudio();screen="settings";audioStatus="";resetStatus="";render();break;
     case "return":stopAudio();screen=current()?"game":"home";audioStatus="";render();break;
     case "again":playMode(mode,true);break;
     case "hear":if(current()&&!current().complete)speak(prompt(activity(current()),current()));break;
+    case "reset-round":performReset("round");break;
+    case "reset-progress":performReset("progress");break;
+    case "reset-defaults":performReset("defaults");break;
     case "refresh-voices":refreshVoicePicker();break;
     case "preview-audio":speak("Hi, little explorer! Can you find the blue circle? Wonderful work! One, two, three.");break;
     case "next":if(current()?.solved&&!current().complete){stopAudio();data.rounds[mode]=advance(current());feedback="";audioStatus="";data.history=record(data.history,current());save();render();speak(current().complete?"Amazing! You earned all your stars!":prompt(activity(current()),current()));}break;

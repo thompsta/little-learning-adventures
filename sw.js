@@ -1,5 +1,5 @@
 // Use a new cache version and keep all runtime assets in this list for every release.
-const CACHE="little-learning-adventures-v0.1.1",PREFIX="little-learning-adventures-";
+const CACHE="little-learning-adventures-v0.1.2",PREFIX="little-learning-adventures-";
 const ASSETS=["./","./index.html","./src/styles.css","./src/app.js","./src/engine.js","./src/storage.js","./src/audio.js","./src/visuals.js","./src/drag.js","./src/updates.js","./src/release.js","./manifest.webmanifest","./icons/icon-192.png","./icons/icon-512.png","./icons/apple-touch-icon.png"];
 self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS.map(path=>new Request(new URL(path,self.registration.scope),{cache:"reload"}))))));
 self.addEventListener("message",event=>{

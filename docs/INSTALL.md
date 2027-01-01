@@ -30,6 +30,10 @@ On iPhone, open Settings → Accessibility → Read & Speak (or Spoken Content) 
 
 Automatic prefers explicitly labeled Enhanced or Premium voices when available. If a saved voice is unavailable, another local English voice is used and the saved preference is retained. If no compatible voice is available, audio remains unavailable rather than sending text to an online speech service. Test the voice with Airplane Mode and Wi-Fi off; actual playback, pitch and speed depend on the device.
 
+## Restart or reset without clearing browser history
+
+Open **Parent settings → Reset progress** and choose **Restart current game** to begin a fresh round of the last played game, **Reset learning progress** to clear all rounds and completion history but keep preferences, or **Reset to defaults** to also restore original settings. Confirm the selected action, then tap Back to play. If saving is unavailable, the app reports that the reset failed and keeps its current state. No browser-wide data clearing or app reinstall is needed. Your offline cache and app version stay intact.
+
 ## Troubleshooting
 
 - **No Add to Home Screen option:** open the app in Safari, not an embedded browser.

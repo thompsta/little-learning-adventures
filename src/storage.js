@@ -1,4 +1,4 @@
-import {MODES,LEVELS,CATEGORIES,validRound} from "./engine.js";
+import {MODES,LEVELS,CATEGORIES,validRound,makeRound} from "./engine.js";
 import {DEFAULT_AUDIO_RATE,DEFAULT_PITCH,validAudioRate,validPitch,validVoiceKey} from "./audio.js";
 export const KEY="little-learning-adventures:v1";
 export function defaults(){
@@ -28,4 +28,20 @@ export function persist(storage,data){try{storage.setItem(KEY,JSON.stringify(dat
 export function record(history,r,date=new Date().toISOString()){
   if(!r.complete||history.some(h=>h.mode===r.mode&&h.seed===r.seed))return history;
   return [...history,{mode:r.mode,level:r.level,seed:r.seed,date}].slice(-100);
+}
+
+// Build a candidate state without mutating the currently playable state.
+// The caller persists the candidate before replacing live state.
+export function resetState(data,kind){
+  if(kind==="defaults")return defaults();
+  if(kind==="progress")return {...data,rounds:{},lastMode:null,history:[]};
+  if(kind==="round"){
+    const mode=data.lastMode;
+    if(!MODES.some(m=>m.id===mode)||!data.rounds[mode])return null;
+    const round=makeRound(mode,data.settings.level,data.settings.category);
+    const used=new Set([data.rounds[mode].seed,...data.history.filter(h=>h.mode===mode).map(h=>h.seed)]);
+    while(used.has(round.seed))round.seed=(round.seed+1)>>>0;
+    return {...data,rounds:{...data.rounds,[mode]:round}};
+  }
+  return null;
 }
